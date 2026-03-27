@@ -1,0 +1,451 @@
+{
+  "framework": "comerzio-sentry",
+  "version": "1.0.0",
+  "total_agents": 22,
+  "agents": [
+    {
+      "id": "research-agent",
+      "phase": 0,
+      "name": "Internet Research Agent",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-0-research.md",
+      "model_tier": "large",
+      "parallelism": "sequential",
+      "input": ["target-config"],
+      "output": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-0/version_matrix.md"
+      ],
+      "tools": ["terminal", "web_search", "github_api"],
+      "required": true,
+      "description": "Internet research to establish ground truth for ecosystem versions, known CVEs, and platform features. Produces the baseline that all downstream agents cross-reference."
+    },
+    {
+      "id": "prerecon-agent",
+      "phase": 1,
+      "name": "Pre-Reconnaissance Agent",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-1-prerecon.md",
+      "model_tier": "large",
+      "parallelism": "sequential",
+      "input": [
+        "target-config",
+        "deliverables/phase-0/ecosystem_baseline.json"
+      ],
+      "output": [
+        "deliverables/phase-1/code_inventory.json",
+        "deliverables/phase-1/tech_stack.md"
+      ],
+      "tools": ["terminal"],
+      "required": true,
+      "description": "Static code analysis to inventory all source files, dependencies, frameworks, configuration, routes, and entry points. Builds the code-level map consumed by vulnerability agents."
+    },
+    {
+      "id": "recon-agent",
+      "phase": 2,
+      "name": "Reconnaissance Agent",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-2-recon.md",
+      "model_tier": "large",
+      "parallelism": "sequential",
+      "input": [
+        "target-config",
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json",
+        "deliverables/phase-1/tech_stack.md"
+      ],
+      "output": [
+        "deliverables/phase-2/recon_report.md",
+        "deliverables/phase-2/attack_surface.json"
+      ],
+      "tools": ["terminal", "browser", "web_search"],
+      "required": true,
+      "description": "Web and surface-level reconnaissance: HTTP headers, exposed endpoints, client-side assets, error handling behavior, and attack surface enumeration."
+    },
+    {
+      "id": "vuln-injection-agent",
+      "phase": 3,
+      "name": "Injection Vulnerability Analyst",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-3-vuln.md + prompts/core/vuln-injection.md",
+      "model_tier": "large",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json",
+        "deliverables/phase-2/attack_surface.json"
+      ],
+      "output": [
+        "deliverables/phase-3/injection_findings.json"
+      ],
+      "tools": ["terminal"],
+      "required": true,
+      "description": "Analyzes code for SQL injection, NoSQL injection, command injection, LDAP injection, template injection, and ORM injection vulnerabilities."
+    },
+    {
+      "id": "vuln-xss-agent",
+      "phase": 3,
+      "name": "XSS Vulnerability Analyst",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-3-vuln.md + prompts/core/vuln-xss.md",
+      "model_tier": "large",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json",
+        "deliverables/phase-2/attack_surface.json"
+      ],
+      "output": [
+        "deliverables/phase-3/xss_findings.json"
+      ],
+      "tools": ["terminal"],
+      "required": true,
+      "description": "Analyzes code for reflected XSS, stored XSS, DOM-based XSS, and cross-site scripting via dangerouslySetInnerHTML, template literals, and unsanitized output."
+    },
+    {
+      "id": "vuln-auth-agent",
+      "phase": 3,
+      "name": "Authentication Vulnerability Analyst",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-3-vuln.md + prompts/core/vuln-auth.md",
+      "model_tier": "large",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json",
+        "deliverables/phase-2/attack_surface.json"
+      ],
+      "output": [
+        "deliverables/phase-3/auth_findings.json"
+      ],
+      "tools": ["terminal"],
+      "required": true,
+      "description": "Analyzes authentication mechanisms: session management, JWT handling, OAuth flows, password policies, MFA implementation, credential storage, and brute-force protections."
+    },
+    {
+      "id": "vuln-ssrf-agent",
+      "phase": 3,
+      "name": "SSRF Vulnerability Analyst",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-3-vuln.md + prompts/core/vuln-ssrf.md",
+      "model_tier": "large",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json",
+        "deliverables/phase-2/attack_surface.json"
+      ],
+      "output": [
+        "deliverables/phase-3/ssrf_findings.json"
+      ],
+      "tools": ["terminal"],
+      "required": true,
+      "description": "Analyzes code for server-side request forgery: URL parameter handling, internal service calls, redirect chains, DNS rebinding risk, and cloud metadata endpoint exposure."
+    },
+    {
+      "id": "vuln-authz-agent",
+      "phase": 3,
+      "name": "Authorization Vulnerability Analyst",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-3-vuln.md + prompts/core/vuln-authz.md",
+      "model_tier": "large",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json",
+        "deliverables/phase-2/attack_surface.json"
+      ],
+      "output": [
+        "deliverables/phase-3/authz_findings.json"
+      ],
+      "tools": ["terminal"],
+      "required": true,
+      "description": "Analyzes authorization controls: role-based access, IDOR vulnerabilities, privilege escalation paths, missing authorization checks on API routes, and broken object-level authorization."
+    },
+    {
+      "id": "exploit-injection-agent",
+      "phase": 4,
+      "name": "Injection Exploit Agent",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-4-exploit.md + prompts/core/exploit-injection.md",
+      "model_tier": "large",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-3/injection_findings.json"
+      ],
+      "output": [
+        "deliverables/phase-4/injection_exploit_results.json"
+      ],
+      "tools": ["terminal", "browser"],
+      "required": false,
+      "description": "Constructs proof-of-concept exploits for injection findings. If live_testing is authorized, attempts controlled exploitation. Otherwise, produces theoretical PoCs with impact analysis."
+    },
+    {
+      "id": "exploit-xss-agent",
+      "phase": 4,
+      "name": "XSS Exploit Agent",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-4-exploit.md + prompts/core/exploit-xss.md",
+      "model_tier": "large",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-3/xss_findings.json"
+      ],
+      "output": [
+        "deliverables/phase-4/xss_exploit_results.json"
+      ],
+      "tools": ["terminal", "browser"],
+      "required": false,
+      "description": "Constructs proof-of-concept exploits for XSS findings. Tests payload delivery, CSP bypass potential, and cookie/session theft scenarios."
+    },
+    {
+      "id": "exploit-auth-agent",
+      "phase": 4,
+      "name": "Authentication Exploit Agent",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-4-exploit.md + prompts/core/exploit-auth.md",
+      "model_tier": "large",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-3/auth_findings.json"
+      ],
+      "output": [
+        "deliverables/phase-4/auth_exploit_results.json"
+      ],
+      "tools": ["terminal", "browser"],
+      "required": false,
+      "description": "Constructs proof-of-concept exploits for authentication findings. Tests session fixation, JWT manipulation, OAuth token leakage, and credential replay scenarios."
+    },
+    {
+      "id": "exploit-ssrf-agent",
+      "phase": 4,
+      "name": "SSRF Exploit Agent",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-4-exploit.md + prompts/core/exploit-ssrf.md",
+      "model_tier": "large",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-3/ssrf_findings.json"
+      ],
+      "output": [
+        "deliverables/phase-4/ssrf_exploit_results.json"
+      ],
+      "tools": ["terminal"],
+      "required": false,
+      "description": "Constructs proof-of-concept exploits for SSRF findings. Tests internal network access, cloud metadata retrieval, and protocol smuggling scenarios."
+    },
+    {
+      "id": "exploit-authz-agent",
+      "phase": 4,
+      "name": "Authorization Exploit Agent",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-4-exploit.md + prompts/core/exploit-authz.md",
+      "model_tier": "large",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-3/authz_findings.json"
+      ],
+      "output": [
+        "deliverables/phase-4/authz_exploit_results.json"
+      ],
+      "tools": ["terminal", "browser"],
+      "required": false,
+      "description": "Constructs proof-of-concept exploits for authorization findings. Tests IDOR exploitation, privilege escalation chains, and horizontal/vertical access control bypass."
+    },
+    {
+      "id": "extended-performance-agent",
+      "phase": 5,
+      "name": "Performance Analyst",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-5-extended.md + prompts/extended/performance.md",
+      "model_tier": "medium",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json"
+      ],
+      "output": [
+        "deliverables/phase-5/performance.md"
+      ],
+      "tools": ["terminal", "browser"],
+      "required": false,
+      "description": "Analyzes performance: bundle sizes, lazy loading, caching strategies, database query efficiency, N+1 problems, memory leaks, and Core Web Vitals impact."
+    },
+    {
+      "id": "extended-accessibility-agent",
+      "phase": 5,
+      "name": "Accessibility Analyst",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-5-extended.md + prompts/extended/accessibility.md",
+      "model_tier": "medium",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json"
+      ],
+      "output": [
+        "deliverables/phase-5/accessibility.md"
+      ],
+      "tools": ["terminal", "browser"],
+      "required": false,
+      "description": "Analyzes WCAG 2.1 compliance: semantic HTML, ARIA usage, keyboard navigation, color contrast, screen reader compatibility, and focus management."
+    },
+    {
+      "id": "extended-devops-agent",
+      "phase": 5,
+      "name": "DevOps & Infrastructure Analyst",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-5-extended.md + prompts/extended/devops.md",
+      "model_tier": "medium",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json"
+      ],
+      "output": [
+        "deliverables/phase-5/devops.md"
+      ],
+      "tools": ["terminal"],
+      "required": false,
+      "description": "Analyzes CI/CD pipelines, Docker configuration, secrets management, environment variable handling, deployment security, and infrastructure-as-code patterns."
+    },
+    {
+      "id": "extended-tech-debt-agent",
+      "phase": 5,
+      "name": "Technical Debt Analyst",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-5-extended.md + prompts/extended/tech-debt.md",
+      "model_tier": "medium",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json"
+      ],
+      "output": [
+        "deliverables/phase-5/tech_debt.md"
+      ],
+      "tools": ["terminal"],
+      "required": false,
+      "description": "Analyzes code quality: dead code, duplicated logic, circular dependencies, outdated patterns, missing types, inconsistent error handling, and migration blockers."
+    },
+    {
+      "id": "extended-legal-agent",
+      "phase": 5,
+      "name": "Legal & Compliance Analyst",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-5-extended.md + prompts/extended/legal.md",
+      "model_tier": "medium",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json"
+      ],
+      "output": [
+        "deliverables/phase-5/legal_compliance.md"
+      ],
+      "tools": ["terminal", "web_search"],
+      "required": false,
+      "description": "Analyzes license compliance (dependency license audit), GDPR/privacy controls, cookie consent implementation, data retention policies, and terms of service requirements."
+    },
+    {
+      "id": "extended-testing-agent",
+      "phase": 5,
+      "name": "Testing Coverage Analyst",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-5-extended.md + prompts/extended/testing.md",
+      "model_tier": "medium",
+      "parallelism": "parallel",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json"
+      ],
+      "output": [
+        "deliverables/phase-5/testing_coverage.md"
+      ],
+      "tools": ["terminal"],
+      "required": false,
+      "description": "Analyzes test infrastructure: unit/integration/E2E coverage, test quality, missing critical path tests, flaky test patterns, and CI test execution strategy."
+    },
+    {
+      "id": "cross-validator-agent",
+      "phase": 6,
+      "name": "Cross-Validation Agent",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-6-validation.md",
+      "model_tier": "large",
+      "parallelism": "sequential",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-1/code_inventory.json",
+        "deliverables/phase-2/recon_report.md",
+        "deliverables/phase-2/attack_surface.json",
+        "deliverables/phase-3/injection_findings.json",
+        "deliverables/phase-3/xss_findings.json",
+        "deliverables/phase-3/auth_findings.json",
+        "deliverables/phase-3/ssrf_findings.json",
+        "deliverables/phase-3/authz_findings.json",
+        "deliverables/phase-4/injection_exploit_results.json",
+        "deliverables/phase-4/xss_exploit_results.json",
+        "deliverables/phase-4/auth_exploit_results.json",
+        "deliverables/phase-4/ssrf_exploit_results.json",
+        "deliverables/phase-4/authz_exploit_results.json",
+        "deliverables/phase-5/performance.md",
+        "deliverables/phase-5/accessibility.md",
+        "deliverables/phase-5/devops.md",
+        "deliverables/phase-5/tech_debt.md",
+        "deliverables/phase-5/legal_compliance.md",
+        "deliverables/phase-5/testing_coverage.md"
+      ],
+      "output": [
+        "deliverables/phase-6/validation_report.json",
+        "deliverables/phase-6/drift_log.json"
+      ],
+      "tools": ["terminal", "web_search", "github_api"],
+      "required": true,
+      "description": "Cross-validates all findings against Phase 0 baseline. Detects training-data drift, conflicting claims between agents, untagged assertions, inflated confidence levels, and hallucinated file paths or CVEs. Produces the drift log and final validation gate."
+    },
+    {
+      "id": "report-writer-agent",
+      "phase": 7,
+      "name": "Report Writer Agent",
+      "prompt": "prompts/shared/rules.md + pipeline/phase-7-report.md",
+      "model_tier": "large",
+      "parallelism": "sequential",
+      "input": [
+        "deliverables/phase-0/ecosystem_baseline.json",
+        "deliverables/phase-0/version_matrix.md",
+        "deliverables/phase-1/code_inventory.json",
+        "deliverables/phase-1/tech_stack.md",
+        "deliverables/phase-2/recon_report.md",
+        "deliverables/phase-2/attack_surface.json",
+        "deliverables/phase-3/injection_findings.json",
+        "deliverables/phase-3/xss_findings.json",
+        "deliverables/phase-3/auth_findings.json",
+        "deliverables/phase-3/ssrf_findings.json",
+        "deliverables/phase-3/authz_findings.json",
+        "deliverables/phase-4/injection_exploit_results.json",
+        "deliverables/phase-4/xss_exploit_results.json",
+        "deliverables/phase-4/auth_exploit_results.json",
+        "deliverables/phase-4/ssrf_exploit_results.json",
+        "deliverables/phase-4/authz_exploit_results.json",
+        "deliverables/phase-5/performance.md",
+        "deliverables/phase-5/accessibility.md",
+        "deliverables/phase-5/devops.md",
+        "deliverables/phase-5/tech_debt.md",
+        "deliverables/phase-5/legal_compliance.md",
+        "deliverables/phase-5/testing_coverage.md",
+        "deliverables/phase-6/validation_report.json",
+        "deliverables/phase-6/drift_log.json"
+      ],
+      "output": [
+        "deliverables/phase-7/AUDIT_REPORT.md"
+      ],
+      "tools": [],
+      "required": true,
+      "description": "Synthesizes all phase deliverables into the final audit report. Produces executive summary, findings by severity, remediation roadmap, and appendices. Only includes validated findings that passed Phase 6."
+    },
+    {
+      "id": "watcher-agent",
+      "phase": -1,
+      "name": "Watcher Agent",
+      "prompt": "prompts/shared/rules.md + watcher/protocol.md",
+      "model_tier": "medium",
+      "parallelism": "background",
+      "input": [
+        "deliverables/"
+      ],
+      "output": [
+        "deliverables/watcher/compliance_log.json",
+        "deliverables/watcher/flags.json"
+      ],
+      "tools": ["terminal"],
+      "required": true,
+      "description": "Runs continuously alongside all phases. Monitors deliverables for POLICY.md compliance, epistemic tagging violations, hallucination indicators, and scope violations. Flags issues with [WATCHER-FLAG] tags that must be resolved before the next phase starts."
+    }
+  ]
+}

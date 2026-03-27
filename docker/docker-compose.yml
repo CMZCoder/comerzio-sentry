@@ -1,0 +1,51 @@
+# =============================================================================
+# Comerzio-Sentry: Docker Compose Setup
+# =============================================================================
+# OPTIONAL — The framework works without Docker. Docker provides:
+#   - Isolated execution environment for tool commands
+#   - Pre-installed security tools (nmap, nikto, sqlmap, etc.)
+#   - Network isolation for safe exploitation testing
+#   - Reproducible environment across platforms
+#
+# The AI agent runs OUTSIDE Docker (in VS Code, Codex, Claude, etc.)
+# and uses the container for tool execution via terminal commands.
+#
+# Usage:
+#   cd docker/
+#   docker compose up -d
+#   docker compose exec sentry-workspace bash
+# =============================================================================
+
+version: '3.8'
+
+services:
+  sentry-workspace:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    # --- Volume Mounts ---
+    volumes:
+      - ../:/workspace              # Mount comerzio-sentry framework (read-only OK)
+      - ./target:/target             # Mount the TARGET codebase here for analysis
+      - ./deliverables:/deliverables # Phase outputs persist on host
+
+    # --- Environment ---
+    # Pass credentials and config without baking them into the image.
+    # Set these in a .env file or export before `docker compose up`.
+    environment:
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}               # For GitHub API / gh CLI
+      - SENTRY_TARGET_URL=${SENTRY_TARGET_URL:-}     # Live URL of target (if any)
+      - SENTRY_TARGET_REPO=${SENTRY_TARGET_REPO:-}   # GitHub repo (owner/repo)
+
+    # --- Networking ---
+    # Bridge mode: internet access for Phase 0 research (CVE databases, npm registry).
+    # Switch to "none" for fully air-gapped exploitation testing.
+    network_mode: bridge
+
+    working_dir: /workspace
+
+    # Keep container running so the agent can exec into it
+    stdin_open: true
+    tty: true
+    command: ["sleep", "infinity"]
